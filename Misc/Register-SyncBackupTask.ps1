@@ -1,4 +1,4 @@
-$pwshPath = "$env:LOCALAPPDATA\Microsoft\WindowsApps\pwsh.exe"
+$conhostPath = "C:\WINDOWS\system32\conhost.exe"
 $fullScript = @'
 & {
     "[$(Get-Date -Format s)]"
@@ -25,8 +25,8 @@ $trigger.Delay = "PT30S"
 
 # Action: Execute pwsh (Type 0 = TASK_ACTION_EXEC)
 $action = $task.Actions.Create(0)
-$action.Path = $pwshPath
-$action.Arguments = "-ExecutionPolicy Bypass -WindowStyle Hidden -EncodedCommand $encodedCommand"
+$action.Path = $conhostPath
+$action.Arguments = "--headless pwsh -ExecutionPolicy Bypass -WindowStyle Hidden -EncodedCommand $encodedCommand"
 
 # Register: Flag 6 = TASK_CREATE_OR_UPDATE, LogonType 3 = TASK_LOGON_INTERACTIVE_TOKEN
 $rootFolder = $service.GetFolder("\")
