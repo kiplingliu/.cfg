@@ -30,11 +30,14 @@ $env.config.keybindings ++= [
   }
 ]
 
-alias ll = ls -l
+alias la = ls -a
 alias wta = powershell -NoProfile -Command "Start-Process wt -Verb RunAs"
 
 def tl [...args: string] {
-  ttdl l ...$args | detect columns --guess | drop 1 | update Due { detect type }
+  ttdl l ...$args | detect columns --guess | drop 1 | update Due {
+    let s = $in
+    try { $s | detect type | $in + 12hr } catch { $s }
+  }
 }
 
 # Doesn't work b/c nu sends literal unevaluated strings to the completer
