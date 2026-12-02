@@ -5,6 +5,7 @@ Misc/wsl/** text eol=lf
 Misc/vscode-extensions* text eol=lf
 Misc/my-ublock-backup* text eol=lf
 .config/opencode/opencode.jsonc text eol=lf
+.config/git/ignore text eol=lf
 .claude/settings.json text eol=lf
 .claude/skills/** text eol=lf
 .codex/config.toml text eol=lf
