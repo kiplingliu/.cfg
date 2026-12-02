@@ -1,3 +1,5 @@
+use cc.nu
+
 $env.config.show_banner = "short"
 $env.config.rm.always_trash = true
 $env.config.edit_mode = "vi"
@@ -68,4 +70,3 @@ def regen [bin: string, file: string, gen: closure] {
 regen carapace 01-carapace.nu {|| carapace _carapace nushell }
 regen fzf fzf.nu {|| fzf --nushell }
 regen zoxide zoxide.nu {|| zoxide init nushell }
-

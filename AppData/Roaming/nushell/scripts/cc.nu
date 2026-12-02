@@ -1,0 +1,89 @@
+use std/formats *
+
+const self = (path self)
+
+def truncate []: string -> string {
+  let input = $in
+  let paragraphs = $input | split row "\n\n"
+  if ($paragraphs | length) == 1 {
+    $input
+  } else {
+    [($paragraphs | first) "..." ($paragraphs | last)] | str join "\n\n"
+  }
+}
+
+def message-text [] {
+  let input = $in
+  if ($input | describe) == "string" {
+    $input
+  } else {
+    # If content is a list, everything but the last el is probably injected
+    # (e.g. by VS Code Claude extension)
+    $input | get text? | compact | last | default ""
+  }
+}
+
+# Get user and assistant messages from a Claude Code session
+export def session-messages [
+  file: path # Session file
+  --truncate (-t) # Truncate assistant messages
+  --preview (-p) # Output a string for fzf preview
+] {
+  let messages = open --raw $file
+  | from jsonl
+  | each {|l|
+    let content = $l.message?.content?
+    if $content == null {
+      return
+    }
+    let text = $content | message-text
+    if $l.type == "user" and $l.turnOrigin? == "human" {
+      { type: "user", text: $text }
+    } else if $l.type == "assistant" {
+      if $text != "" {
+        { type: "assistant", text: (if $truncate { $text | truncate } else { $text }) }
+      }
+    }
+  }
+  if $preview {
+    $messages
+    | each {|m|
+      let color = if $m.type == "user" { ansi green } else { ansi red }
+      $"($color)($m.type):(ansi reset)\n\n($m.text)\n"
+    }
+    | str join "\n"
+  } else {
+    $messages
+  }
+}
+
+# Entry points when run as a script
+def main [] {}
+def "main session-messages" [file: path, --truncate (-t), --preview (-p)] {
+  session-messages $file --truncate=$truncate --preview=$preview
+}
+
+export def pick-sessions [] {
+  let input = $in | default { ls *.jsonl | sort-by modified | reverse | get name | to text }
+  $input | (fzf
+  --multi --reverse
+  --preview $"nu ($self) session-messages -tp {}"
+  --preview-window=wrap-word
+  --preview-wrap-sign ""
+  --bind 'ctrl-d:preview-half-page-down,ctrl-u:preview-half-page-up'
+  )
+}
+
+def trash-session-files []: [list<string> -> nothing, string -> nothing] {
+  for file in ([$in] | flatten) {
+    let session_dir = $file | path parse | update extension "" | path join
+    if ($session_dir | path type) == "dir" {
+      rm -tr $session_dir
+    }
+    rm -t $file
+  }
+}
+
+export def trash-sessions []: [nothing -> nothing, string -> nothing] {
+  pick-sessions | lines | trash-session-files
+}
