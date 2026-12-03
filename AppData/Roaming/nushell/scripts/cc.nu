@@ -24,7 +24,7 @@ def message-text [] {
 }
 
 # Get user and assistant messages from a Claude Code session
-export def session-messages [
+export def msgs [
   file: path # Session file
   --truncate (-t) # Truncate assistant messages
   --preview (-p) # Output a string for fzf preview
@@ -59,12 +59,12 @@ export def session-messages [
 
 # Entry points when run as a script
 def main [] {}
-def "main session-messages" [file: path, --truncate (-t), --preview (-p)] {
-  session-messages $file --truncate=$truncate --preview=$preview
+def "main msgs" [file: path, --truncate (-t), --preview (-p)] {
+  msgs $file --truncate=$truncate --preview=$preview
 }
 
 # Returns ls records, not list of paths
-export def get-sessions [
+export def list [
   --filter (-f): string = ".*"
 ] {
   glob $"~/.claude/projects/*/*.jsonl"
@@ -73,13 +73,13 @@ export def get-sessions [
 }
 
 # Takes list of paths
-export def pick-sessions []: [nothing -> list<string>, list<string> -> list<string>] {
-  let input = $in | default { get-sessions | sort-by modified | reverse | get name }
+export def pick []: [nothing -> list<string>, list<string> -> list<string>] {
+  let input = $in | default { list | sort-by modified | reverse | get name }
   $input
   | to text
   | (fzf
   --multi --reverse
-  --preview $"nu ($self) session-messages -tp {}"
+  --preview $"nu ($self) msgs -tp {}"
   --preview-window=wrap-word
   --preview-wrap-sign ""
   --bind 'ctrl-d:preview-half-page-down,ctrl-u:preview-half-page-up'
@@ -97,14 +97,14 @@ def trash-session-files []: [list<string> -> nothing, string -> nothing] {
   }
 }
 
-export def trash-sessions []: [nothing -> nothing, list<string> -> nothing] {
+export def trash []: [nothing -> nothing, list<string> -> nothing] {
   let input = $in | default {
     # Default to picking sessions in cwd
     mut filter = pwd | path split | skip 1 | str join '-'
     $filter = $'($filter)\(char path_sep).*\.jsonl$'
-    get-sessions -f $filter | sort-by modified | reverse | get name
+    list -f $filter | sort-by modified | reverse | get name
   }
-  $input | pick-sessions | trash-session-files
+  $input | pick | trash-session-files
 }
 
 # Could have multiple assistant msgs in a row, separated by tool calls
@@ -118,7 +118,7 @@ def merge-consecutive [] {
   }
 }
 
-export def render-session [] {
+export def render [] {
   let file = $in
   if not ($file | path exists) {
     # Immediately after creating new session, file doesn't exist
@@ -126,7 +126,7 @@ export def render-session [] {
   }
   let out = $env.CC_LIVE_FILE? | default ($nu.home-dir | path join .claude live-session.md)
 
-  session-messages $file
+  msgs $file
   | merge-consecutive
   | each {|m|
     let heading = if $m.type == "user" { "## User" } else { "## Assistant" }

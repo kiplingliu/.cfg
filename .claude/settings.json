@@ -10,7 +10,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "nu --stdin -c 'use cc.nu; $in | from json | get transcript_path | cc render-session'"
+            "command": "nu --stdin -c 'use cc.nu; $in | from json | get transcript_path | cc render'"
           }
         ]
       }
@@ -20,7 +20,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "nu --stdin -c 'use cc.nu; $in | from json | get transcript_path | cc render-session'"
+            "command": "nu --stdin -c 'use cc.nu; $in | from json | get transcript_path | cc render'"
           }
         ]
       }
@@ -30,7 +30,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "nu --stdin -c 'use cc.nu; $in | from json | get transcript_path | cc render-session'"
+            "command": "nu --stdin -c 'use cc.nu; $in | from json | get transcript_path | cc render'"
           }
         ]
       }
