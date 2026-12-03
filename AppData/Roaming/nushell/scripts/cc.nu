@@ -87,3 +87,31 @@ def trash-session-files []: [list<string> -> nothing, string -> nothing] {
 export def trash-sessions []: [nothing -> nothing, string -> nothing] {
   pick-sessions | lines | trash-session-files
 }
+
+def merge-consecutive [] {
+  reduce --fold [] {|m, acc|
+    if ($acc | is-not-empty) and ($acc | last | get type) == $m.type {
+      $acc | update (($acc | length) - 1) {|l| $l | update text $"($l.text)\n\n($m.text)" }
+    } else {
+      $acc | append $m
+    }
+  }
+}
+
+export def render-session [] {
+  let file = $in
+  if not ($file | path exists) {
+    # Immediately after creating new session, file doesn't exist
+    return
+  }
+  let out = $env.CC_LIVE_FILE? | default ($nu.home-dir | path join .claude live-session.md)
+
+  session-messages $file
+  | merge-consecutive
+  | each {|m|
+    let heading = if $m.type == "user" { "## User" } else { "## Assistant" }
+    $"($heading)\n\n($m.text)\n"
+  }
+  | str join "\n"
+  | save --force $out
+}

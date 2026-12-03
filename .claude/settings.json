@@ -4,6 +4,38 @@
     "DISABLE_AUTOUPDATER": "1"
   },
   "model": "opus[1m]",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "nu --stdin -c 'use cc.nu; $in | from json | get transcript_path | cc render-session'"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "nu --stdin -c 'use cc.nu; $in | from json | get transcript_path | cc render-session'"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "nu --stdin -c 'use cc.nu; $in | from json | get transcript_path | cc render-session'"
+          }
+        ]
+      }
+    ]
+  },
   "theme": "dark",
   "editorMode": "vim"
 }
