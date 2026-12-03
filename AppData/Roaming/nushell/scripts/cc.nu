@@ -63,15 +63,28 @@ def "main session-messages" [file: path, --truncate (-t), --preview (-p)] {
   session-messages $file --truncate=$truncate --preview=$preview
 }
 
-export def pick-sessions [] {
-  let input = $in | default { ls *.jsonl | sort-by modified | reverse | get name | to text }
-  $input | (fzf
+# Returns ls records, not list of paths
+export def get-sessions [
+  --filter (-f): string = ".*"
+] {
+  glob $"~/.claude/projects/*/*.jsonl"
+  | where $it =~ $filter
+  | ls ...$in
+}
+
+# Takes list of paths
+export def pick-sessions []: [nothing -> list<string>, list<string> -> list<string>] {
+  let input = $in | default { get-sessions | sort-by modified | reverse | get name }
+  $input
+  | to text
+  | (fzf
   --multi --reverse
   --preview $"nu ($self) session-messages -tp {}"
   --preview-window=wrap-word
   --preview-wrap-sign ""
   --bind 'ctrl-d:preview-half-page-down,ctrl-u:preview-half-page-up'
   )
+  | lines
 }
 
 def trash-session-files []: [list<string> -> nothing, string -> nothing] {
@@ -84,10 +97,17 @@ def trash-session-files []: [list<string> -> nothing, string -> nothing] {
   }
 }
 
-export def trash-sessions []: [nothing -> nothing, string -> nothing] {
-  pick-sessions | lines | trash-session-files
+export def trash-sessions []: [nothing -> nothing, list<string> -> nothing] {
+  let input = $in | default {
+    # Default to picking sessions in cwd
+    mut filter = pwd | path split | skip 1 | str join '-'
+    $filter = $'($filter)\(char path_sep).*\.jsonl$'
+    get-sessions -f $filter | sort-by modified | reverse | get name
+  }
+  $input | pick-sessions | trash-session-files
 }
 
+# Could have multiple assistant msgs in a row, separated by tool calls
 def merge-consecutive [] {
   reduce --fold [] {|m, acc|
     if ($acc | is-not-empty) and ($acc | last | get type) == $m.type {
