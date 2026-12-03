@@ -75,6 +75,8 @@ export def list [
 # Takes list of paths
 export def pick []: [nothing -> list<string>, list<string> -> list<string>] {
   let input = $in | default { list | sort-by modified | reverse | get name }
+  # fzf default shell on windows is cmd, which doesn't interpret single quotes
+  # properly. Always use with-shell
   $input
   | to text
   | (fzf
@@ -83,6 +85,8 @@ export def pick []: [nothing -> list<string>, list<string> -> list<string>] {
   --preview-window=wrap-word
   --preview-wrap-sign ""
   --bind 'ctrl-d:preview-half-page-down,ctrl-u:preview-half-page-up'
+  --with-shell 'nu -c'
+  --bind 'enter:transform:if $env.FZF_SELECT_COUNT == "0" { "ignore" } else { "accept" }'
   )
   | lines
 }
