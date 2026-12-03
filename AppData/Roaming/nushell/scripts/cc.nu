@@ -66,9 +66,19 @@ def "main msgs" [file: path, --truncate (-t), --preview (-p)] {
 # Returns ls records, not list of paths
 export def list [
   --filter (-f): string = ".*"
+  --project-path (-p): string
 ] {
   glob $"~/.claude/projects/*/*.jsonl"
-  | where $it =~ $filter
+  | where {|x|
+    let b = $x =~ $filter
+    if $project_path != null {
+      mut path_filter = $project_path | path split | skip 1 | str join '-'
+      $path_filter = $'($path_filter)\(char path_sep).*\.jsonl$'
+      $b and $x =~ $path_filter
+    } else {
+      $b
+    }
+  }
   | ls ...$in
 }
 
@@ -104,9 +114,7 @@ def trash-session-files []: [list<string> -> nothing, string -> nothing] {
 export def trash []: [nothing -> nothing, list<string> -> nothing] {
   let input = $in | default {
     # Default to picking sessions in cwd
-    mut filter = pwd | path split | skip 1 | str join '-'
-    $filter = $'($filter)\(char path_sep).*\.jsonl$'
-    list -f $filter | sort-by modified | reverse | get name
+    list -p (pwd) | sort-by modified | reverse | get name
   }
   $input | pick | trash-session-files
 }
