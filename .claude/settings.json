@@ -37,5 +37,9 @@
     ]
   },
   "theme": "dark",
-  "editorMode": "vim"
+  "editorMode": "vim",
+  "statusLine": {
+    "type": "command",
+    "command": "nu --stdin ~/.claude/statusline.nu"
+  }
 }
