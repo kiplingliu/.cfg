@@ -27,12 +27,18 @@ export def main [] {
     let model = $input | get model.display_name
     let dir = $input | get workspace.current_dir
     let input_tokens = $input | get context_window.total_input_tokens
+    # Latest response
     let output_tokens = $input | get context_window.total_output_tokens
-    let total_tokens = $input_tokens + $output_tokens | into string --group-digits
+    let total_tokens = $input_tokens + $output_tokens
+    # Share of input not read from cache (uncached input + cache writes)
+    let cache_read = $input
+    | get -o context_window.current_usage.cache_read_input_tokens
+    | default 0
+    let miss_pct = if $input_tokens == 0 { 0 } else { 100 - $cache_read * 100 / $input_tokens | math round }
 
     let folder = $dir | path basename
     let git = git-info $dir
     let location = if $git == "" { $folder } else { $"($folder) ($git)" }
 
-    $"($model) | ($location) | ctx ($total_tokens)"
+    $"($model) | ($location) | ctx ($total_tokens | into string --group-digits) | miss ($miss_pct)%"
 }
