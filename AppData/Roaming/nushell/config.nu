@@ -28,6 +28,15 @@ $env.config.keybindings ++= [
       mode: vi_normal
     }
   }
+  {
+    modifier: control_alt
+    keycode: char_e
+    mode: vi_insert
+    event: {
+      send: executehostcommand
+      cmd: "use expand.nu *; expand-last-word"
+    }
+  }
 ]
 
 alias la = ls -a
