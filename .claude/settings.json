@@ -3,7 +3,7 @@
   "env": {
     "DISABLE_AUTOUPDATER": "1"
   },
-  "model": "opus[1m]",
+  "model": "opus",
   "hooks": {
     "SessionStart": [
       {
@@ -36,10 +36,10 @@
       }
     ]
   },
-  "theme": "dark",
-  "editorMode": "vim",
   "statusLine": {
     "type": "command",
     "command": "nu --stdin ~/.claude/statusline.nu"
-  }
+  },
+  "theme": "dark",
+  "editorMode": "vim"
 }
