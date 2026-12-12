@@ -118,6 +118,66 @@ Config.new_autocmd('FileType', nil, f, "Proper 'formatoptions'")
 --   callback = function() vim.hl.on_yank() end,
 -- })
 
+local home = vim.fs.abspath('~')
+local git_dir = vim.fs.abspath('~/.cfg')
+
+local function clear_env()
+  vim.env.GIT_DIR = nil
+  vim.env.GIT_WORK_TREE = nil
+end
+
+local function set_env()
+  vim.env.GIT_DIR = git_dir
+  vim.env.GIT_WORK_TREE = home
+end
+
+local function is_dotfile()
+  -- Cached
+  if vim.b.is_dotfile ~= nil then
+    return vim.b.is_dotfile
+  end
+
+  if vim.bo.buftype ~= '' then
+    return false
+  end
+
+  local bufname = vim.api.nvim_buf_get_name(0)
+  if not vim.fs.relpath(home, bufname) then
+    -- Not under ~, so not a dotfile
+    vim.b.is_dotfile = false
+    return vim.b.is_dotfile
+  end
+
+  local result = vim.system({
+    'git',
+    '--git-dir=' .. git_dir,
+    '--work-tree=' .. home,
+    'ls-files',
+    '--error-unmatch',
+    bufname,
+  }):wait()
+  if result.code ~= 0 then
+    -- Not in git ls-files, so not a dotfile
+    vim.b.is_dotfile = false
+    return vim.b.is_dotfile
+  end
+
+  vim.b.is_dotfile = true
+  return vim.b.is_dotfile
+end
+
+Config.new_autocmd('BufEnter', nil,
+  function()
+    -- This is for buffers that are loaded in the background. When we switch
+    -- back BufEnter doesn't fire
+    if vim.fn.win_gettype() == 'autocmd' then
+      return
+    end
+
+    if is_dotfile() then set_env() else clear_env() end
+  end,
+  "Set git env vars for dotfiles")
+
 -- Diagnostics ================================================================
 
 -- Neovim has built-in support for showing diagnostic messages. This configures

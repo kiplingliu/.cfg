@@ -307,6 +307,9 @@ now_if_args(function()
   -- searches up the file tree until the first root marker ('.git' or 'Makefile')
   -- and sets their parent directory as a current directory.
   -- This is helpful when simultaneously dealing with files from several projects.
+
+  -- For dotfiles, setting '.cfg' here isn't a good idea because then
+  -- everything takes prohibitively long
   MiniMisc.setup_auto_root()
 
   -- Restore latest cursor position on file open
