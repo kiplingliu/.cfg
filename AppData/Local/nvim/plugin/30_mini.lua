@@ -66,8 +66,8 @@ now(function()
         MiniStatuslineFilename = { fg = sts_filename_fg },
         MiniStatuslineInactive = { fg = sts_inactive_fg },
 
-        EyelinerPrimary = { link = 'SpellRare' },
-        EyelinerSecondary = { link = 'SpellBad' },
+        EyelinerPrimary = { style = "underline,bold" },
+        EyelinerSecondary = { style = "underline" },
       },
     },
   })
@@ -846,12 +846,19 @@ later(function()
       -- Load from 'snippets/' directory of plugins, like 'friendly-snippets'
       snippets.gen_loader.from_lang({ lang_patterns = lang_patterns }),
     },
+    expand = {
+      match = function (snippets)
+        -- Do not consider punctuation in fuzzy matches for snippets (e.g.
+        -- typing `$mbf<C-j` in markdown file)
+        return MiniSnippets.default_match(snippets, { pattern_fuzzy = '%w*'} )
+      end
+    }
   })
 
   -- By default snippets available at cursor are not shown as candidates in
   -- 'mini.completion' menu. This requires a dedicated in-process LSP server
   -- that will provide them. To have that, uncomment next line (use `gcc`).
-  -- MiniSnippets.start_lsp_server()
+  MiniSnippets.start_lsp_server()
 end)
 
 -- Split and join arguments (regions inside brackets between allowed separators).

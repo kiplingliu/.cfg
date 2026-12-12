@@ -64,6 +64,7 @@ now_if_args(function()
     'markdown_inline',
     'query',
     'vim',
+    'latex',
     -- To see available languages:
     -- - Execute `:=require('nvim-treesitter').get_available()`
     -- - Visit 'SUPPORTED_LANGUAGES.md' file at
@@ -201,6 +202,18 @@ later(function()
   -- - `:h conform-options`
   -- - `:h conform-formatters`
   require('conform').setup({
+    format_on_save = function(bufnr)
+      -- You can specify filetypes to autoformat on save here:
+      local enabled_filetypes = {
+        -- lua = true,
+        -- python = true,
+      }
+      if enabled_filetypes[vim.bo[bufnr].filetype] then
+        return { timeout_ms = 500 }
+      else
+        return nil
+      end
+    end,
     default_format_opts = {
       -- Allow formatting from LSP server if no dedicated formatter is available
       lsp_format = 'fallback',
@@ -223,6 +236,11 @@ end)
 later(function() add({ 'https://github.com/rafamadriz/friendly-snippets' }) end)
 
 -- Other ======================================================================
+
+later(function()
+  add({ 'https://github.com/NMAC427/guess-indent.nvim' })
+  require('guess-indent').setup({})
+end)
 
 -- `<C-M-hjkl>` for resizing because 'mini.move' uses `<M-hjkl>`.
 later(function()
@@ -254,7 +272,8 @@ later(function()
   map('<Leader>wl', ss.swap_buf_right, 'Swap right')
 end)
 
-later(function()
+-- This needs to be loaded right away b/c it uses BufEnter autocmd
+now(function()
   local mkdp_install = function() vim.fn['mkdp#util#install']() end
   Config.on_packchanged('markdown-preview.nvim', { 'install', 'update' }, mkdp_install, 'Install markdown-preview')
 
@@ -263,6 +282,15 @@ end)
 
 later(function()
   add({ 'https://github.com/jinh0/eyeliner.nvim' })
+  -- require('eyeliner').setup({
+  --   highlight_on_key = true,
+  --   dim = true,
+  -- })
+end)
+
+later(function()
+  add({ 'https://github.com/stevearc/aerial.nvim' })
+  require('aerial').setup({})
 end)
 
 later(function() require('custom.bufclose').setup({ threshold = 10, pin_label = 'core' }) end)
