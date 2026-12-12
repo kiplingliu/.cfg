@@ -41,6 +41,7 @@ $env.config.keybindings ++= [
 
 alias la = ls -a
 alias wta = powershell -NoProfile -Command "Start-Process wt -Verb RunAs"
+alias vim = nvim
 
 def tl [...args: string] {
   ttdl l ...$args | detect columns --guess | drop 1 | update Due {
