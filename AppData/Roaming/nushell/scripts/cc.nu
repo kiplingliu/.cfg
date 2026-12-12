@@ -85,18 +85,24 @@ export def list [
 # Takes list of paths
 export def pick []: [nothing -> list<string>, list<string> -> list<string>] {
   let input = $in | default { list | sort-by modified | reverse | get name }
+  let prefix = if $nu.os-info.name == 'windows' { $env.USERPROFILE } else { $env.HOME }
+  let prefix = $prefix | str replace -a -r '[^A-Za-z0-9]' '-'
+  let display = $input | str replace -r $'.*($prefix)-?' ''
+  let combined = $display | zip $input | each { str join "\t" }
+
   # fzf default shell on windows is cmd, which doesn't interpret single quotes
   # properly. Always use with-shell
-  $input
+  $combined
   | to text
   | (fzf
-  --multi --reverse
-  --preview $"nu ($self) msgs -tp {}"
-  --preview-window=wrap-word
-  --preview-wrap-sign ""
-  --bind 'ctrl-d:preview-half-page-down,ctrl-u:preview-half-page-up'
-  --with-shell 'nu -c'
-  --bind 'enter:transform:if $env.FZF_SELECT_COUNT == "0" { "ignore" } else { "accept" }'
+    --multi --reverse
+    --delimiter "\t" --with-nth 1 --accept-nth 2
+    --preview $"nu ($self) msgs -tp {2}"
+    --preview-window=wrap-word
+    --preview-wrap-sign ""
+    --bind 'ctrl-d:preview-half-page-down,ctrl-u:preview-half-page-up'
+    --with-shell 'nu -c'
+    --bind 'enter:transform:if $env.FZF_SELECT_COUNT == "0" { "ignore" } else { "accept" }'
   )
   | lines
 }
