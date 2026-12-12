@@ -308,9 +308,36 @@ now_if_args(function()
   -- and sets their parent directory as a current directory.
   -- This is helpful when simultaneously dealing with files from several projects.
 
-  -- For dotfiles, setting '.cfg' here isn't a good idea because then
-  -- everything takes prohibitively long
-  MiniMisc.setup_auto_root()
+  -- For dotfiles, setting '.cfg' as a marker isn't a good idea because then
+  -- everything takes prohibitively long. Instead, dotfiles (see `is_dotfile`
+  -- in '10_options.lua') use the top-level directory under the first matching
+  -- base. Not using `setup_auto_root()`'s `fallback` because it only runs when
+  -- no marker is found, and its cache is per directory, not per file.
+  local dotfile_bases = { vim.env.LOCALAPPDATA, vim.env.APPDATA, vim.fs.abspath('~') }
+
+  local function dotfile_root(path)
+    for _, base in ipairs(dotfile_bases) do
+      local rel = vim.fs.relpath(base, path)
+      if rel then
+        -- First path component, only if it is a directory. Files directly in
+        -- a base (like '~/.gitconfig') return `nil`, keeping current cwd.
+        local top = rel:match('^([^/]+)/')
+        return top and vim.fs.normalize(vim.fs.joinpath(base, top)) or nil
+      end
+    end
+  end
+
+  vim.o.autochdir = false
+  Config.new_autocmd('BufEnter', nil, vim.schedule_wrap(function(data)
+    if data.buf ~= vim.api.nvim_get_current_buf() then return end
+    local root
+    if vim.b[data.buf].is_dotfile then
+      root = dotfile_root(vim.api.nvim_buf_get_name(data.buf))
+    else
+      root = MiniMisc.find_root(data.buf)
+    end
+    if root then vim.fn.chdir(root) end
+  end), 'Find root and change current directory')
 
   -- Restore latest cursor position on file open
   MiniMisc.setup_restore_cursor()
